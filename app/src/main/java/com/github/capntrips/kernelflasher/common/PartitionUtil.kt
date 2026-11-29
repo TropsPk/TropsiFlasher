@@ -293,22 +293,64 @@ object PartitionUtil {
 
     /**
      * Copies the whole partition to /sdcard/KernelFlasher/custom_backups.
+     * Uses the root file service, the same way the app's normal backups do, because shell
+     * commands run in the global mount namespace where /sdcard is not guaranteed to exist.
      * Returns the backup path, or null if the copy failed or is not the same size.
      */
     fun backupBlockDevice(blockDevice: ExtendedFile, label: String, expectedSize: Long): String? {
+        val manager = fileSystemManager ?: return null
         val timestamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
-        val directory = "/sdcard/KernelFlasher/custom_backups"
-        val destination = "$directory/${label}_$timestamp.img"
-        if (!Shell.cmd("mkdir -p $directory").exec().isSuccess) {
-            return null
+        val fileName = "${label}_$timestamp.img"
+        var destination: ExtendedFile? = null
+        return try {
+            val externalDir = manager.getFile("/sdcard/KernelFlasher")
+            if (!externalDir.exists() && !externalDir.mkdir()) {
+                return null
+            }
+            val backupsDir = externalDir.getChildFile("custom_backups")
+            if (!backupsDir.exists() && !backupsDir.mkdir()) {
+                return null
+            }
+            val file = backupsDir.getChildFile(fileName)
+            destination = file
+            // Hash of what was read from the partition while it was being copied.
+            val sourceDigest = MessageDigest.getInstance("SHA-256")
+            blockDevice.newInputStream().use { inputStream ->
+                file.newOutputStream().use { outputStream ->
+                    DigestOutputStream(outputStream, sourceDigest).use { digestOutputStream ->
+                        inputStream.copyTo(digestOutputStream)
+                    }
+                }
+            }
+            if (file.length() != expectedSize) {
+                file.delete()
+                return null
+            }
+            // Read the saved file back and compare, so a copy with the right size but wrong data is caught.
+            val savedDigest = MessageDigest.getInstance("SHA-256")
+            file.newInputStream().use { inputStream ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = inputStream.read(buffer)
+                    if (count < 0) {
+                        break
+                    }
+                    savedDigest.update(buffer, 0, count)
+                }
+            }
+            if (!MessageDigest.isEqual(sourceDigest.digest(), savedDigest.digest())) {
+                file.delete()
+                null
+            } else {
+                "/sdcard/KernelFlasher/custom_backups/$fileName"
+            }
+        } catch (e: Exception) {
+            try {
+                destination?.delete()
+            } catch (ignored: Exception) {
+            }
+            null
         }
-        val copied = Shell.cmd("dd if=$blockDevice of=$destination bs=4096 && sync").exec().isSuccess
-        val size = Shell.cmd("wc -c < $destination").exec().out.firstOrNull()?.trim()?.toLongOrNull()
-        if (!copied || size != expectedSize) {
-            Shell.cmd("rm -f $destination").exec()
-            return null
-        }
-        return destination
     }
 
     /**

@@ -21,7 +21,8 @@ private const val HELP_WITH_SLOTS =
     "- The wrong image on the wrong partition can stop the phone from booting.\n" +
     "- Protected partitions such as xbl, abl, tz, hyp, persist, userdata and super are blocked.\n" +
     "- Only real partitions are accepted. Logical partitions such as system and vendor are not supported here.\n" +
-    "- Backups are saved in /sdcard/KernelFlasher/custom_backups."
+    "- Backups are saved in /sdcard/KernelFlasher/custom_backups. They do not appear in the Backups screen. " +
+    "To restore one, tap Custom Partition again, type the same partition name, pick the same slot under Flash to, and choose that file."
 
 // Phones without A/B slots never see the word slot or the A/B options.
 private const val HELP_WITHOUT_SLOTS =
@@ -37,7 +38,8 @@ private const val HELP_WITHOUT_SLOTS =
     "- The wrong image on the wrong partition can stop the phone from booting.\n" +
     "- Protected partitions such as xbl, abl, tz, hyp, persist, userdata and super are blocked.\n" +
     "- Only real partitions are accepted. Logical partitions such as system and vendor are not supported here.\n" +
-    "- Backups are saved in /sdcard/KernelFlasher/custom_backups."
+    "- Backups are saved in /sdcard/KernelFlasher/custom_backups. They do not appear in the Backups screen. " +
+    "To restore one, tap Custom Partition again, type the same partition name, and choose that file."
 
 /** Help text for the "?" in the Custom Partition dialog. */
 fun customFlashHelp(isAb: Boolean): String = if (isAb) HELP_WITH_SLOTS else HELP_WITHOUT_SLOTS
