@@ -28,8 +28,11 @@
     <string name="backup">Utwórz kopię zapasową</string>
     <string name="updates">Aktualizacje</string>
     <string name="flash">Sflashuj</string>
+    <string name="flash_mkbootfs">Sflashuj przy użyciu mkbootfs</string>
     <string name="flash_ak3_zip">Sflashuj archiwum AK3</string>
+    <string name="flash_ak3_zip_mkbootfs">Flashuj archiwum AK3 za pomocą mkbootfs</string>
     <string name="flash_partition_image">Sflashuj obraz partycji</string>
+    <string name="flash_ksu_lkm">Sflashuj KernelSU LKM Driver</string>
     <string name="restore">Przywróć</string>
     <string name="check_kernel_version">Sprawdź wersję jądra</string>
     <string name="mount_vendor_dlkm">Zamontuj Vendor DLKM</string>

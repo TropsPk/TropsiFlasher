@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.ExperimentalUnitApi
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.github.capntrips.kernelflasher.R
+import com.github.capntrips.kernelflasher.common.KernelUtil
 import com.github.capntrips.kernelflasher.common.PartitionUtil
 import com.github.capntrips.kernelflasher.ui.components.DataCard
 import com.github.capntrips.kernelflasher.ui.components.DataRow
@@ -133,6 +134,21 @@ fun ColumnScope.SlotBackupsContent(
                                 }
                             ) {
                                 Text(stringResource(R.string.flash))
+                            }
+                            if (KernelUtil.isGkiCapable) {
+                                OutlinedButton(
+                                    modifier = Modifier
+                                        .fillMaxWidth(),
+                                    shape = RoundedCornerShape(4.dp),
+                                    onClick = {
+                                        slotViewModel.flashAk3_mkbootfs(context, backupsViewModel.currentBackup!!, currentBackup.filename!!)
+                                        navController.navigate("slot$slotSuffix/backups/${backupsViewModel.currentBackup!!}/flash/ak3") {
+                                            popUpTo("slot$slotSuffix")
+                                        }
+                                    }
+                                ) {
+                                    Text(stringResource(R.string.flash_ak3_zip_mkbootfs))
+                                }
                             }
                         }
                     }

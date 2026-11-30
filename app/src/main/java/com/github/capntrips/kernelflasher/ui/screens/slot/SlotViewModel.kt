@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import com.github.capntrips.kernelflasher.SharedViewModels
+import com.github.capntrips.kernelflasher.common.KsuPatch
 import com.github.capntrips.kernelflasher.common.PartitionUtil
 import com.github.capntrips.kernelflasher.common.extensions.ByteArray.toHex
 import com.github.capntrips.kernelflasher.common.extensions.ExtendedFile.inputStream
@@ -635,6 +636,24 @@ class SlotViewModel(
         }
     }
 
+    @Suppress("FunctionName")
+    private fun _copyDriver(context: Context, uri: Uri) {
+        flashUri = uri
+        flashFilename = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            val name = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            return@use cursor.getString(name)
+        } ?: "kernelsu.ko"
+        val source = context.contentResolver.openInputStream(uri)
+        val file = File(context.filesDir, "kernelsu.ko")
+        source.use { inputStream ->
+            file.outputStream().use { outputStream ->
+                inputStream?.copyTo(outputStream)
+            }
+        }
+        Shell.cmd("chmod +rwx $file").exec()
+    }
+
     @OptIn(ExperimentalSerializationApi::class)
     @Suppress("FunctionName")
     private suspend fun _flashAk3(context: Context, type: String) {
@@ -717,6 +736,148 @@ class SlotViewModel(
             _clearFlash()
             _copyFile(context, uri)
             _flashAk3(context, "")
+        }
+    }
+
+    fun flashAk3_mkbootfs(context: Context, currentBackup: String, filename: String) {
+        launch {
+            _clearFlash()
+            _copyFile(context, currentBackup, filename)
+            _flashAk3(context, "_mkbootfs")
+        }
+    }
+
+    fun flashAk3_mkbootfs(context: Context, uri: Uri) {
+        launch {
+            _clearFlash()
+            _copyFile(context, uri)
+            _flashAk3(context, "_mkbootfs")
+        }
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    fun flashKsuDriver(context: Context, uri: Uri) {
+        launch {
+            _clearFlash()
+            addMessage("Copying KernelSU Driver ...")
+            _copyDriver(context, uri)
+            if (!isActive) {
+                resetSlot()
+            }
+            val driver = fileSystemManager.getFile(context.filesDir, "kernelsu.ko")
+            val newBootImg = File(context.filesDir, "new-boot.img")
+            var image: ExtendedFile? = null
+            try {
+                if (driver.exists()) {
+                    addMessage("Copied $flashFilename")
+                    _wasFlashSuccess.value = false
+                    val partitionName = _slotInfo.value.ramdiskInfo.ramdiskLocation?.removeSuffix(".img") ?: "boot"
+                    val magiskboot = File(context.filesDir, "magiskboot")
+                    val ksuinit = File(context.filesDir, "ksuinit")
+                    Shell.cmd("$magiskboot cleanup").exec()
+                    if (newBootImg.exists())
+                        newBootImg.delete()
+                    addMessage("Unpacking $partitionName")
+                    var ramdisk = File(context.filesDir, "ramdisk.cpio")
+                    if(partitionName == "boot")
+                        Shell.cmd("$magiskboot unpack $boot").exec()
+                    else if(partitionName == "init_boot")
+                        Shell.cmd("$magiskboot unpack $initBoot").exec()
+                    else {
+                        var vendor_boot = PartitionUtil.findPartitionBlockDevice(context, "vendor_boot", slotSuffix)
+                        Shell.cmd("$magiskboot unpack $vendor_boot").exec()
+                        ramdisk = File(context.filesDir, KsuPatch.pickVendorRamdisk { File(context.filesDir, it).exists() } ?: "vendor_ramdisk/ramdisk.cpio")
+                    }
+
+
+
+                    if (ramdisk.exists()) {
+                        if (KsuPatch.isMagiskPatched(Shell.cmd("$magiskboot cpio $ramdisk test").exec().code)) {
+                            Shell.cmd("$magiskboot cleanup").exec()
+                            log(context, "Cannot work with a Magisk patched image, flash the stock boot image first", shouldThrow = true)
+                        }
+
+                        addMessage("Patching Ramdisk")
+                        val alreadyPatched = Shell.cmd("$magiskboot cpio $ramdisk 'exists kernelsu.ko'").exec().isSuccess
+                        val hasInit = Shell.cmd("$magiskboot cpio $ramdisk 'exists init'").exec().isSuccess
+                        val patchArgs = KsuPatch.toShellArgs(KsuPatch.patchCommands(alreadyPatched, hasInit, ksuinit.toString(), driver.toString()))
+                        if (!Shell.cmd("$magiskboot cpio $ramdisk $patchArgs").to(flashOutput, flashOutput).exec().isSuccess) {
+                            Shell.cmd("$magiskboot cleanup").exec()
+                            log(context, "Ramdisk patch failed", shouldThrow = true)
+                        }
+                        if (!Shell.cmd("$magiskboot cpio $ramdisk 'exists kernelsu.ko'").exec().isSuccess) {
+                            Shell.cmd("$magiskboot cleanup").exec()
+                            log(context, "Ramdisk patch verification failed", shouldThrow = true)
+                        }
+
+                        addMessage("Repacking $partitionName")
+                        if(partitionName == "boot")
+                            Shell.cmd("$magiskboot repack $boot").exec()
+                        else if(partitionName == "init_boot")
+                            Shell.cmd("$magiskboot repack $initBoot").exec()
+                        else {
+                            var vendor_boot = PartitionUtil.findPartitionBlockDevice(context, "vendor_boot", slotSuffix)
+                            Shell.cmd("$magiskboot repack $vendor_boot").exec()
+                        }
+
+                        if(newBootImg.exists()) {
+                            image = fileSystemManager.getFile(context.filesDir, "new-boot.img")
+                        }
+                        else {
+                            Shell.cmd("$magiskboot cleanup").exec()
+                            log(context, "Image Repack Failed!", shouldThrow = true)
+                        }
+                    } else {
+                        Shell.cmd("$magiskboot cleanup").exec()
+                        log(context, "Ramdisk not found", shouldThrow = true)
+                    }
+                    Shell.cmd("$magiskboot cleanup").exec()
+
+                    addMessage("Flashing $image to $partitionName$slotSuffix ...")
+                    val blockDevice = partitionName.let {
+                        PartitionUtil.findPartitionBlockDevice(context,
+                            it, slotSuffix)
+                    }
+                    if (blockDevice != null && blockDevice.exists()) {
+                        if (PartitionUtil.isPartitionLogical(context, partitionName)) {
+                            if (image != null) {
+                                PartitionUtil.flashLogicalPartition(context, image, blockDevice, partitionName, slotSuffix, hashAlgorithm) { message ->
+                                    addMessage(message)
+                                }
+                            }
+                        } else {
+                            if (image != null) {
+                                PartitionUtil.flashBlockDevice(image, blockDevice, hashAlgorithm)
+                            }
+                        }
+                    } else {
+                        log(context, "Partition $partitionName$slotSuffix was not found", shouldThrow = true)
+                    }
+                    addMessage("Flashed ${image?.name} to $partitionName$slotSuffix")
+                    addMessage("Cleaning up ...")
+                    clearTmp(context)
+                    addMessage("Done.")
+                    _wasFlashSuccess.value = true
+                } else {
+                log(context, "KernelSU Driver is missing", shouldThrow = true)
+            }
+            } catch (e: Exception) {
+                clearFlash(context)
+                throw e
+            } finally {
+                addMessage("")
+                if (driver.exists())
+                    driver.delete()
+                if (newBootImg.exists())
+                    newBootImg.delete()
+                if (wasSlotReset) {
+                    resetSlot()
+                    viewModelScope.launch(Dispatchers.Main) {
+                        showCautionDialog() // Show dialog instead of uiPrint
+                    }
+                }
+            }
+            SharedViewModels.mainViewModel.markRefreshNeeded()
         }
     }
 

@@ -57,6 +57,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.github.capntrips.kernelflasher.common.KernelUtil
 import com.github.capntrips.kernelflasher.ui.components.DialogButton
 import com.github.capntrips.kernelflasher.ui.screens.RefreshableScreen
 import com.github.capntrips.kernelflasher.ui.screens.backups.BackupsContent
@@ -259,6 +260,11 @@ class MainActivity : ComponentActivity() {
             copyNativeBinary("bootctl") // aosp_arm64-img-13613025 android14
             copyNativeBinary("busybox") // BusyBox v1.36.1.1
             copyAsset("flash_ak3.sh")
+            if (KernelUtil.isGkiCapable) { // mkbootfs / KernelSU LKM tools are GKI-only
+                copyAsset("mkbootfs")
+                copyAsset("ksuinit")
+                copyAsset("flash_ak3_mkbootfs.sh")
+            }
         } catch (e: Exception) {
             Log.e(TAG, e.message, e)
             setContent {

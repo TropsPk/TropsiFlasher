@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
 import com.github.capntrips.kernelflasher.R
+import com.github.capntrips.kernelflasher.common.KernelUtil
 import com.github.capntrips.kernelflasher.common.PartitionUtil
 import com.github.capntrips.kernelflasher.ui.components.CustomFlashButton
 import com.github.capntrips.kernelflasher.ui.components.DataCard
@@ -116,6 +117,19 @@ fun ColumnScope.SlotFlashContent(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
+            }
+            // GKI-only tools (KernelSU LKM). Hidden on non-GKI devices (kernel < 5.10), e.g. OnePlus SM8250 on 4.19.
+            if (KernelUtil.isGkiCapable) {
+                FlashButton(stringResource(R.string.flash_ak3_zip_mkbootfs), "zip" ,callback = { uri ->
+                    viewModel.flashActionType = "flashAk3_mkbootfs"
+                    viewModel.flashActionURI = uri
+                    viewModel.showConfirmDialog()
+                })
+                FlashButton(stringResource(R.string.flash_ksu_lkm), "ko" ,callback = { uri ->
+                    viewModel.flashActionType = "flashKsuDriver"
+                    viewModel.flashActionURI = uri
+                    viewModel.showConfirmDialog()
+                })
             }
             if (PartitionUtil.AvailablePartitions.contains("recovery")) {
                 FlashButton(stringResource(R.string.flash_recovery_img), "img" ,callback = { uri ->
@@ -312,7 +326,7 @@ fun ColumnScope.SlotFlashContent(
                     
                     if (viewModel.flashActionType == "flashImage" && viewModel.flashActionPartName != null) {
                         Text("Destination Partition: ${viewModel.flashActionPartName}", fontWeight = FontWeight.Bold)
-                    } else if (viewModel.flashActionType == "flashAk3") {
+                    } else if (viewModel.flashActionType == "flashAk3" || viewModel.flashActionType == "flashAk3_mkbootfs") {
                         Text("Destination: AnyKernel3 (Auto-detect)", fontWeight = FontWeight.Bold)
                     } else if (viewModel.flashActionType == "flashRecoveryZip") {
                         Text("Destination Partition: recovery (recovery.img from zip)", fontWeight = FontWeight.Bold)
@@ -353,6 +367,20 @@ fun ColumnScope.SlotFlashContent(
                                     popUpTo("slot$slotSuffix")
                                 }
                                 viewModel.flashRecoveryZip(context, uri)
+                            }
+
+                            "flashAk3_mkbootfs" -> {
+                                navController.navigate("slot$slotSuffix/flash/ak3") {
+                                    popUpTo("slot$slotSuffix")
+                                }
+                                viewModel.flashAk3_mkbootfs(context, uri)
+                            }
+
+                            "flashKsuDriver" -> {
+                                navController.navigate("slot$slotSuffix/flash/image/flash") {
+                                    popUpTo("slot$slotSuffix")
+                                }
+                                viewModel.flashKsuDriver(context, uri)
                             }
 
                             "flashImage" -> {
