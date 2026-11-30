@@ -1,4 +1,4 @@
-# Tropsi Flasher
+# TropsiFlasher
 
 *Flash. Manage. Control.*
 
@@ -15,9 +15,9 @@
 
 ---
 
-## ⚡ What is Tropsi Flasher?
+## ⚡ What is TropsiFlasher?
 
-**Tropsi Flasher** is a free, open-source **Android kernel flasher app** for rooted phones. Flash **AnyKernel3 (AK3) kernel ZIPs**, recovery ZIPs and images like `boot.img`, `recovery.img` and `vbmeta.img` straight from your phone.
+**TropsiFlasher** is a free, open-source **Android kernel flasher app** for rooted phones. Flash **AnyKernel3 (AK3) kernel ZIPs**, recovery ZIPs and images like `boot.img`, `recovery.img` and `vbmeta.img` straight from your phone.
 
 ## ✨ Features
 
@@ -45,7 +45,7 @@ Need a kernel? Try **[Tropsi-X-Kernel](https://github.com/TropsPk/Tropsi_X_Kerne
 ## ❓ FAQ
 
 <details>
-<summary><b>Does Tropsi Flasher need root?</b></summary>
+<summary><b>Does TropsiFlasher need root?</b></summary>
 
 Yes. Flashing kernels and partitions needs root access.
 
@@ -101,7 +101,7 @@ English, Italian, Japanese, Polish, Portuguese (Brazil), Russian and Chinese (Si
 </details>
 
 <details>
-<summary><b>Is Tropsi Flasher free and open source?</b></summary>
+<summary><b>Is TropsiFlasher free and open source?</b></summary>
 
 Yes. It is free and released under the MIT license.
 
@@ -110,11 +110,11 @@ Yes. It is free and released under the MIT license.
 <details>
 <summary><b>Where can I get help or ask questions?</b></summary>
 
-Join the [Tropsi Flasher group on Telegram](https://t.me/TropsiFlasher) for support and discussion.
+Join the [TropsiFlasher group on Telegram](https://t.me/TropsiFlasher) for support and discussion.
 
 </details>
 
-## 💬 Tropsi Flasher on Telegram
+## 💬 TropsiFlasher on Telegram
 
 💬 **Support and discussion:** get help, ask questions and share feedback.
 
