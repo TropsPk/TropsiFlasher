@@ -9,16 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -67,7 +64,6 @@ fun RefreshableScreen(
     swipeEnabled: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val statusBar = WindowInsets.statusBars.only(WindowInsetsSides.Top).asPaddingValues()
     val navigationBars = WindowInsets.navigationBars.asPaddingValues()
     val context = LocalContext.current
     val state = rememberPullRefreshState(viewModel.isRefreshing, onRefresh = {
@@ -90,78 +86,6 @@ fun RefreshableScreen(
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        topBar = {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(statusBar)) {
-                if (navController.previousBackStackEntry != null) {
-                    AnimatedVisibility(
-                        !viewModel.isRefreshing,
-                        enter = fadeIn(),
-                        exit = fadeOut()
-                    ) {
-                        IconButton(
-                            onClick = { navController.popBackStack() },
-                            modifier = Modifier.padding(16.dp, 8.dp, 0.dp, 8.dp)
-                        ) {
-                            Icon(
-                                Icons.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.back),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)) {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        val appName = stringResource(R.string.app_name).uppercase()
-                        val lead = appName.substringBeforeLast(' ', "")
-                        val last = appName.substringAfterLast(' ')
-                        Text(
-                            text = buildAnnotatedString {
-                                if (lead.isNotEmpty()) append("$lead ")
-                                withStyle(
-                                    SpanStyle(
-                                        brush = Brush.horizontalGradient(
-                                            listOf(Color(0xFFB80010), RedCore, RedBright, Color(0xFFFF6A5C))
-                                        )
-                                    )
-                                ) { append(last) }
-                            },
-                            color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontSize = 24.sp,
-                                letterSpacing = 2.5.sp,
-                                shadow = Shadow(
-                                    color = RedCore.copy(alpha = 0.55f),
-                                    offset = Offset.Zero,
-                                    blurRadius = 24f
-                                )
-                            ),
-                            maxLines = 1
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Box(
-                            Modifier
-                                .width(140.dp)
-                                .height(2.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color.Transparent, Neon, RedBright, Color.Transparent)
-                                    )
-                                )
-                        )
-                    }
-                }
-            }
-        }
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -174,7 +98,10 @@ fun RefreshableScreen(
                     .padding(16.dp, 0.dp, 16.dp, 16.dp + navigationBars.calculateBottomPadding())
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState()),
-                content = content
+                content = {
+                    TropsiHeader(viewModel, navController)
+                    content()
+                }
             )
             PullRefreshIndicator(
                 viewModel.isRefreshing,
@@ -189,3 +116,74 @@ fun RefreshableScreen(
     }
 }
 
+@Composable
+private fun TropsiHeader(viewModel: MainViewModel, navController: NavController) {
+    Box(
+        Modifier.fillMaxWidth()) {
+        if (navController.previousBackStackEntry != null) {
+            AnimatedVisibility(
+                !viewModel.isRefreshing,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                IconButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier.padding(vertical = 8.dp)
+                ) {
+                    Icon(
+                        Icons.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp)) {
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val appName = stringResource(R.string.app_name).uppercase()
+                val lead = appName.substringBeforeLast(' ', "")
+                val last = appName.substringAfterLast(' ')
+                Text(
+                    text = buildAnnotatedString {
+                        if (lead.isNotEmpty()) append("$lead ")
+                        withStyle(
+                            SpanStyle(
+                                brush = Brush.horizontalGradient(
+                                    listOf(Color(0xFFB80010), RedCore, RedBright, Color(0xFFFF6A5C))
+                                )
+                            )
+                        ) { append(last) }
+                    },
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = 24.sp,
+                        letterSpacing = 2.5.sp,
+                        shadow = Shadow(
+                            color = RedCore.copy(alpha = 0.55f),
+                            offset = Offset.Zero,
+                            blurRadius = 24f
+                        )
+                    ),
+                    maxLines = 1
+                )
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    Modifier
+                        .width(140.dp)
+                        .height(2.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, Neon, RedBright, Color.Transparent)
+                            )
+                        )
+                )
+            }
+        }
+    }
+}
