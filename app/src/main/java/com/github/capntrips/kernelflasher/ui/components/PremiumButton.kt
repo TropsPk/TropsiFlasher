@@ -3,7 +3,9 @@ package com.github.capntrips.kernelflasher.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,10 +28,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
-import com.github.capntrips.kernelflasher.ui.theme.RedBright
-import com.github.capntrips.kernelflasher.ui.theme.RedCore
 import com.github.capntrips.kernelflasher.ui.theme.RimBorder
 import com.github.capntrips.kernelflasher.ui.theme.TropsiShape
+import com.github.capntrips.kernelflasher.ui.theme.glowEnabled
+import com.github.capntrips.kernelflasher.ui.theme.palette
 
 /**
  * Premium Tropsi X button.
@@ -45,19 +48,22 @@ fun PremiumButton(
     compact: Boolean = false
 ) {
     val shape = TropsiShape
-    val glow = if (primary) {
+    val p = palette
+    val interactionSource = remember { MutableInteractionSource() }
+    val tick = rememberTick()
+    val glow = if (primary && glowEnabled) {
         Modifier.shadow(
             elevation = if (compact) 8.dp else 12.dp,
             shape = shape,
-            ambientColor = RedCore,
-            spotColor = RedCore
+            ambientColor = p.core,
+            spotColor = p.core
         )
     } else Modifier
     val fill = if (primary) {
         Modifier
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xFF9E0A14), RedCore, RedBright)
+                    listOf(p.forge, p.core, p.bright)
                 )
             )
             .drawBehind {
@@ -75,7 +81,7 @@ fun PremiumButton(
                 BorderStroke(
                     1.dp,
                     Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.50f), RedBright.copy(alpha = 0.25f))
+                        listOf(Color.White.copy(alpha = 0.50f), p.bright.copy(alpha = 0.25f))
                     )
                 ),
                 shape
@@ -87,10 +93,18 @@ fun PremiumButton(
     }
     Row(
         modifier = modifier
+            .pressScale(interactionSource)
             .then(glow)
             .clip(shape)
             .then(fill)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = {
+                    tick()
+                    onClick()
+                }
+            )
             .heightIn(min = if (compact) 42.dp else 50.dp)
             .padding(horizontal = if (compact) 14.dp else 20.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
@@ -100,7 +114,7 @@ fun PremiumButton(
             Icon(
                 painter = icon,
                 contentDescription = null,
-                tint = if (primary) Color.White else RedBright,
+                tint = if (primary) Color.White else p.bright,
                 modifier = Modifier.size(if (compact) 16.dp else 20.dp)
             )
             Spacer(Modifier.width(if (compact) 6.dp else 8.dp))

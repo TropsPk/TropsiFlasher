@@ -60,6 +60,7 @@ import androidx.navigation.compose.rememberNavController
 import com.github.capntrips.kernelflasher.common.KernelUtil
 import com.github.capntrips.kernelflasher.ui.components.DialogButton
 import com.github.capntrips.kernelflasher.ui.screens.RefreshableScreen
+import com.github.capntrips.kernelflasher.ui.screens.settings.SettingsContent
 import com.github.capntrips.kernelflasher.ui.screens.backups.BackupsContent
 import com.github.capntrips.kernelflasher.ui.screens.backups.SlotBackupsContent
 import com.github.capntrips.kernelflasher.ui.screens.error.ErrorScreen
@@ -483,6 +484,11 @@ class MainActivity : ComponentActivity() {
                         composable("main") {
                             RefreshableScreen(mainViewModel, navController, swipeEnabled = true) {
                                 MainContent(mainViewModel, navController)
+                            }
+                        }
+                        composable("settings") {
+                            RefreshableScreen(mainViewModel, navController) {
+                                SettingsContent(navController)
                             }
                         }
                         if (mainViewModel.isAb) {
