@@ -13,12 +13,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun DataCard(
     title: String,
     badge: String? = null,
+    badgeColor: Color? = null,
     button: @Composable (() -> Unit)? = null,
     content: @Composable (ColumnScope.() -> Unit)? = null
 ) {
@@ -37,7 +39,7 @@ fun DataCard(
                 style = MaterialTheme.typography.titleLarge
             )
             if (badge != null) {
-                StatusPill(badge)
+                StatusPill(badge, accent = badgeColor)
                 Spacer(Modifier.width(8.dp))
             }
             if (button != null) {

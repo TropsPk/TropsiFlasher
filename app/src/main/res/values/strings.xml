@@ -123,4 +123,11 @@
     <string name="setting_keep_backups_desc">Older automatic backups are deleted</string>
     <string name="settings_reset_appearance">Reset appearance</string>
     <string name="settings_version">Version</string>
+    <!-- Flash log -->
+    <string name="log_running">Running</string>
+    <string name="log_completed">Completed</string>
+    <string name="log_failed">Failed</string>
+    <string name="log_copy">Copy log</string>
+    <string name="log_share">Share log</string>
+    <string name="log_copied">Log copied</string>
 </resources>

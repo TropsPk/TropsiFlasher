@@ -213,7 +213,9 @@ fun ColumnScope.SlotFlashContent(
             stringResource(if (isBackupResult) R.string.backup else R.string.flash),
             if (isAk3)
                 viewModel.uiPrintedOutput
-            else viewModel.flashOutput
+            else viewModel.flashOutput,
+            isRunning = viewModel.isRefreshing.value,
+            wasSuccessful = viewModel.wasFlashSuccess.value
         ) {
             AnimatedVisibility(!viewModel.isRefreshing.value && viewModel.wasFlashSuccess.value != null) {
                 Column {

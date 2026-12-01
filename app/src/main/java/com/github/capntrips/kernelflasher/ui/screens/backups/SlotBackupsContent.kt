@@ -252,7 +252,9 @@ fun ColumnScope.SlotBackupsContent(
     } else {
         FlashList(
             stringResource(R.string.restore),
-            backupsViewModel.restoreOutput
+            backupsViewModel.restoreOutput,
+            isRunning = backupsViewModel.isRefreshing,
+            wasSuccessful = backupsViewModel.wasRestored
         ) {
             AnimatedVisibility(!backupsViewModel.isRefreshing && backupsViewModel.wasRestored != null) {
                 Column {
