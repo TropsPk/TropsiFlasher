@@ -2,6 +2,7 @@ package com.github.capntrips.kernelflasher.ui.screens.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -17,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +39,7 @@ import com.github.capntrips.kernelflasher.R
 import com.github.capntrips.kernelflasher.ui.components.Card
 import com.github.capntrips.kernelflasher.ui.components.TropsiButton
 import com.github.capntrips.kernelflasher.ui.components.rememberTick
-import com.github.capntrips.kernelflasher.ui.components.tropsiClickable
+import com.github.capntrips.kernelflasher.ui.components.pressScale
 import com.github.capntrips.kernelflasher.ui.theme.ThemeId
 import com.github.capntrips.kernelflasher.ui.theme.ThemePresets
 import com.github.capntrips.kernelflasher.ui.theme.TropsiPalette
@@ -160,6 +162,7 @@ private fun SectionTitle(text: String) {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThemeOption(option: TropsiPalette, selected: Boolean, onClick: () -> Unit) {
     val name = when (option.id) {
@@ -179,11 +182,17 @@ private fun ThemeOption(option: TropsiPalette, selected: Boolean, onClick: () ->
         ThemeId.MATERIAL_YOU -> stringResource(R.string.theme_desc_material_you)
     }
     // Each tile is drawn in its own colours, so it doubles as a live preview.
+    val source = remember { MutableInteractionSource() }
+    val tick = rememberTick()
     Surface(
+        onClick = {
+            tick()
+            onClick()
+        },
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .tropsiClickable(onClick = onClick),
+            .pressScale(source),
+        interactionSource = source,
         shape = RoundedCornerShape(14.dp),
         color = option.panel,
         border = BorderStroke(

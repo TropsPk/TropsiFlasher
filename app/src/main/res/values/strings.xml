@@ -130,4 +130,11 @@
     <string name="log_copy">Copy log</string>
     <string name="log_share">Share log</string>
     <string name="log_copied">Log copied</string>
+    <!-- Home -->
+    <string name="stat_slot">Slot</string>
+    <string name="stat_kernel">Kernel</string>
+    <string name="stat_backups">Backups</string>
+    <string name="bento_backups_sub">%1$d saved</string>
+    <string name="bento_updates_sub">Kernel releases</string>
+    <string name="bento_reboot_sub">Recovery, bootloader, EDL</string>
 </resources>
