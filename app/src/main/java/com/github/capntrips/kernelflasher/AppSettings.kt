@@ -21,6 +21,7 @@ object AppSettings {
     private const val KEY_BACKUP_BEFORE_FLASH = "backup_before_flash"
     private const val KEY_KEEP_AUTO_BACKUPS = "keep_auto_backups"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+    private const val KEY_NOTIFICATION_ASKED = "notification_permission_asked"
 
     const val MIN_AUTO_BACKUPS = 1
     const val MAX_AUTO_BACKUPS = 10
@@ -54,6 +55,13 @@ object AppSettings {
         backupBeforeFlash = p.getBoolean(KEY_BACKUP_BEFORE_FLASH, true)
         keepAutoBackups = p.getInt(KEY_KEEP_AUTO_BACKUPS, 3).coerceIn(MIN_AUTO_BACKUPS, MAX_AUTO_BACKUPS)
         keepScreenOn = p.getBoolean(KEY_KEEP_SCREEN_ON, true)
+    }
+
+    /** True once the notification permission has been asked for, so we never nag. */
+    fun hasAskedNotificationPermission(): Boolean = prefs?.getBoolean(KEY_NOTIFICATION_ASKED, false) ?: true
+
+    fun markNotificationPermissionAsked() {
+        prefs?.edit()?.putBoolean(KEY_NOTIFICATION_ASKED, true)?.apply()
     }
 
     fun updateThemeId(value: ThemeId) {

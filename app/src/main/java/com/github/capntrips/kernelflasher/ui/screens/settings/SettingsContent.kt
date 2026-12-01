@@ -36,6 +36,13 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.github.capntrips.kernelflasher.AppSettings
 import com.github.capntrips.kernelflasher.R
+import java.util.Date
+import java.text.DateFormat
+import com.github.capntrips.kernelflasher.ui.theme.LogWarning
+import com.github.capntrips.kernelflasher.ui.theme.LogSuccess
+import com.github.capntrips.kernelflasher.ui.theme.LogError
+import com.github.capntrips.kernelflasher.common.FlashRecord
+import com.github.capntrips.kernelflasher.common.FlashJournal
 import com.github.capntrips.kernelflasher.ui.components.Card
 import com.github.capntrips.kernelflasher.ui.components.TropsiButton
 import com.github.capntrips.kernelflasher.ui.components.rememberTick
@@ -126,6 +133,21 @@ fun ColumnScope.SettingsContent(navController: NavController) {
                 max = AppSettings.MAX_AUTO_BACKUPS,
                 onChange = { AppSettings.updateKeepAutoBackups(it) }
             )
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+
+    // Flash history
+    Card {
+        SectionTitle(stringResource(R.string.settings_history))
+        if (FlashJournal.records.isEmpty()) {
+            Text(
+                text = stringResource(R.string.history_empty),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        } else {
+            FlashJournal.records.take(5).forEach { HistoryRow(it) }
         }
     }
     Spacer(Modifier.height(16.dp))
@@ -323,5 +345,44 @@ private fun StepperRow(
         ) {
             Text("+", style = MaterialTheme.typography.titleLarge)
         }
+    }
+}
+
+@Composable
+private fun HistoryRow(record: FlashRecord) {
+    val time = remember(record.startedAt) {
+        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(record.startedAt))
+    }
+    val (statusText, statusColor) = when (record.status) {
+        FlashJournal.STATUS_SUCCESS -> stringResource(R.string.history_success) to LogSuccess
+        FlashJournal.STATUS_FAILED -> stringResource(R.string.history_failed) to LogError
+        FlashJournal.STATUS_INTERRUPTED -> stringResource(R.string.history_interrupted) to LogWarning
+        else -> stringResource(R.string.history_running) to MaterialTheme.colorScheme.primary
+    }
+    val feedbackText = when (record.feedback) {
+        FlashJournal.FEEDBACK_WORKING -> stringResource(R.string.history_working)
+        FlashJournal.FEEDBACK_ISSUE -> stringResource(R.string.history_issue)
+        else -> null
+    }
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                modifier = Modifier.weight(1f),
+                text = record.kind,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1
+            )
+            Text(text = statusText, color = statusColor, style = MaterialTheme.typography.labelMedium)
+        }
+        Text(
+            text = listOfNotNull(time, record.slot.removePrefix("_").uppercase().ifEmpty { null }, feedbackText)
+                .joinToString(" \u00B7 "),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }

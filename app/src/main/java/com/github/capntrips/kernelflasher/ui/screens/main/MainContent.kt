@@ -26,6 +26,7 @@ import com.github.capntrips.kernelflasher.ui.components.BentoTile
 import com.github.capntrips.kernelflasher.ui.components.DataCard
 import com.github.capntrips.kernelflasher.ui.components.DataRow
 import com.github.capntrips.kernelflasher.ui.components.HeroCard
+import com.github.capntrips.kernelflasher.ui.components.JournalBanner
 import com.github.capntrips.kernelflasher.ui.components.PremiumButton
 import com.github.capntrips.kernelflasher.ui.components.SlotCard
 import com.github.capntrips.kernelflasher.ui.components.StatTile
@@ -46,6 +47,7 @@ fun ColumnScope.MainContent(
     val backupCount = viewModel.backups.backups.size
     val idle = !viewModel.isRefreshing
 
+    JournalBanner(navController)
     HeroCard()
     Spacer(Modifier.height(12.dp))
 

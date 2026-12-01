@@ -17,6 +17,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import com.github.capntrips.kernelflasher.SharedViewModels
 import com.github.capntrips.kernelflasher.common.KsuPatch
+import com.github.capntrips.kernelflasher.AppSettings
+import com.github.capntrips.kernelflasher.R
+import com.github.capntrips.kernelflasher.common.FlashJournal
+import com.github.capntrips.kernelflasher.common.FlashOperations
 import com.github.capntrips.kernelflasher.common.PartitionUtil
 import com.github.capntrips.kernelflasher.common.extensions.ByteArray.toHex
 import com.github.capntrips.kernelflasher.common.extensions.ExtendedFile.inputStream
@@ -36,6 +40,8 @@ import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import android.os.Environment
+import android.os.StatFs
 import java.util.zip.ZipFile
 
 class SlotViewModel(
@@ -456,13 +462,24 @@ class SlotViewModel(
         return null
     }
 
-    private fun backupPartitions(context: Context, destination: ExtendedFile): Partitions? {
+    /**
+     * Copies partitions of this slot into [destination]. Normally the ones ticked in the backup screen
+     * are saved; with [only] set, exactly those are saved instead. Progress goes to [say] (the flash
+     * log by default).
+     */
+    private fun backupPartitions(
+        context: Context,
+        destination: ExtendedFile,
+        only: Collection<String>? = null,
+        say: ((String) -> Unit)? = null
+    ): Partitions? {
         val partitions = HashMap<String, String>()
         for (partitionName in PartitionUtil.PartitionNames) {
-            if (_backupPartitions[partitionName] == true) {
+            val selected = if (only != null) partitionName in only else _backupPartitions[partitionName] == true
+            if (selected) {
                 val blockDevice = PartitionUtil.findPartitionBlockDevice(context, partitionName, slotSuffix)
                 if (blockDevice != null) {
-                    addMessage("Saving $partitionName")
+                    if (say != null) say("Saving $partitionName") else addMessage("Saving $partitionName")
                     val hash = backupPartition(blockDevice, destination.getChildFile("$partitionName.img"))
                     if (hash != null) {
                         partitions[partitionName] = hash
@@ -499,6 +516,104 @@ class SlotViewModel(
             }
         }
         return backupDir
+    }
+
+    // Id of the journal entry for the job that is running, so the automatic backup can be linked to it.
+    private var journalId: Long = 0L
+
+    /**
+     * Wraps a job that writes partitions. While it runs the foreground service keeps the app alive and
+     * the CPU awake, and the journal records it. Both are closed again however the job ends; if the
+     * app dies first, the journal shows the flash as interrupted at the next start.
+     */
+    private suspend fun flashOperation(context: Context, kind: String, block: suspend () -> Unit) {
+        FlashOperations.begin(context, kind)
+        val id = FlashJournal.begin(context, kind, slotSuffix)
+        journalId = id
+        try {
+            block()
+        } finally {
+            FlashJournal.finish(context, id, _wasFlashSuccess.value == true)
+            FlashOperations.end(context)
+        }
+    }
+
+    private fun launchFlash(context: Context, kind: String, block: suspend () -> Unit) {
+        launch {
+            flashOperation(context, kind, block)
+        }
+    }
+
+    /**
+     * Saves the boot images of the current slot (plus [extraPartition], for example the recovery when a
+     * recovery is about to be flashed) before anything is written, if "Backup before flashing" is on.
+     * Only the newest few automatic backups are kept. Throws, and so cancels the flash, if the backup
+     * cannot be made: flashing without the safety net the user asked for would be worse.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun autoBackupBeforeFlash(context: Context, say: (String) -> Unit, extraPartition: String? = null) {
+        AppSettings.ensureInit(context)
+        if (!AppSettings.backupBeforeFlash) return
+        val names = LinkedHashSet<String>()
+        for (name in AUTO_BACKUP_PARTITIONS) {
+            if (name in PartitionUtil.PartitionNames) names.add(name)
+        }
+        if (extraPartition != null && extraPartition in PartitionUtil.PartitionNames) {
+            names.add(extraPartition)
+        }
+        var backupDir: ExtendedFile? = null
+        try {
+            val free = try {
+                StatFs(Environment.getExternalStorageDirectory().path).availableBytes
+            } catch (e: Exception) {
+                Long.MAX_VALUE
+            }
+            if (free < MIN_FREE_BYTES_FOR_AUTO_BACKUP) {
+                throw Exception(context.getString(R.string.auto_backup_low_space))
+            }
+            val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd--HH-mm-ss"))
+            val now = "$AUTO_BACKUP_PREFIX$timestamp$slotSuffix"
+            say(context.getString(R.string.auto_backup_saving, now))
+            val dir = createBackupDir(context, now)
+            backupDir = dir
+            val hashes = backupPartitions(context, dir, only = names, say = say)
+                ?: throw Exception("no partition could be read")
+            val currentKernelVersion = _slotInfo.value.bootImgInfo.kernelVersion ?: run {
+                _getKernel(context)
+                _slotInfo.value.bootImgInfo.kernelVersion ?: System.getProperty("os.version")!!
+            }
+            val backup = Backup(now, "raw", currentKernelVersion, sha1, null, hashes, hashAlgorithm)
+            val indentedJson = Json { prettyPrint = true }
+            dir.getChildFile("backup.json").outputStream()
+                .use { it.write(indentedJson.encodeToString(backup).toByteArray(Charsets.UTF_8)) }
+            _backups[now] = backup
+            FlashJournal.attachBackup(context, journalId, now)
+            say(context.getString(R.string.auto_backup_saved))
+            pruneAutoBackups(AppSettings.keepAutoBackups)
+        } catch (e: Exception) {
+            try {
+                backupDir?.deleteRecursively()
+            } catch (_: Exception) {
+            }
+            throw Exception(context.getString(R.string.auto_backup_failed, e.message ?: "unknown error"))
+        }
+    }
+
+    /** Deletes the oldest automatic backups so that only the newest [keep] stay. */
+    private fun pruneAutoBackups(keep: Int) {
+        try {
+            val backupsDir = fileSystemManager.getFile("/sdcard/KernelFlasher/backups")
+            val autos = backupsDir.listFiles()
+                ?.filter { it.isDirectory && it.name.startsWith(AUTO_BACKUP_PREFIX) }
+                ?.sortedByDescending { it.name }
+                ?: return
+            for (old in autos.drop(keep)) {
+                old.deleteRecursively()
+                _backups.remove(old.name)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not prune automatic backups", e)
+        }
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -664,6 +779,7 @@ class SlotViewModel(
         _checkZip(context, zip)
         try {
             if (zip.exists()) {
+                autoBackupBeforeFlash(context, { uiPrint(it) })
                 _wasFlashSuccess.value = false
                 val files = File(context.filesDir.canonicalPath)
                 val flashScript = File(files, "flash_ak3$type.sh")
@@ -724,7 +840,7 @@ class SlotViewModel(
 	}
 
     fun flashAk3(context: Context, currentBackup: String, filename: String) {
-        launch {
+        launchFlash(context, "AnyKernel zip") {
             _clearFlash()
             _copyFile(context, currentBackup, filename)
             _flashAk3(context, "")
@@ -732,7 +848,7 @@ class SlotViewModel(
     }
 
     fun flashAk3(context: Context, uri: Uri) {
-        launch {
+        launchFlash(context, "AnyKernel zip") {
             _clearFlash()
             _copyFile(context, uri)
             _flashAk3(context, "")
@@ -740,7 +856,7 @@ class SlotViewModel(
     }
 
     fun flashAk3_mkbootfs(context: Context, currentBackup: String, filename: String) {
-        launch {
+        launchFlash(context, "AnyKernel zip (mkbootfs)") {
             _clearFlash()
             _copyFile(context, currentBackup, filename)
             _flashAk3(context, "_mkbootfs")
@@ -748,7 +864,7 @@ class SlotViewModel(
     }
 
     fun flashAk3_mkbootfs(context: Context, uri: Uri) {
-        launch {
+        launchFlash(context, "AnyKernel zip (mkbootfs)") {
             _clearFlash()
             _copyFile(context, uri)
             _flashAk3(context, "_mkbootfs")
@@ -757,7 +873,7 @@ class SlotViewModel(
 
     @OptIn(ExperimentalSerializationApi::class)
     fun flashKsuDriver(context: Context, uri: Uri) {
-        launch {
+        launchFlash(context, "KernelSU driver") {
             _clearFlash()
             addMessage("Copying KernelSU Driver ...")
             _copyDriver(context, uri)
@@ -770,6 +886,7 @@ class SlotViewModel(
             try {
                 if (driver.exists()) {
                     addMessage("Copied $flashFilename")
+                    autoBackupBeforeFlash(context, { addMessage(it) })
                     _wasFlashSuccess.value = false
                     val partitionName = _slotInfo.value.ramdiskInfo.ramdiskLocation?.removeSuffix(".img") ?: "boot"
                     val magiskboot = File(context.filesDir, "magiskboot")
@@ -883,7 +1000,7 @@ class SlotViewModel(
 
     @OptIn(ExperimentalSerializationApi::class)
     fun flashRecoveryZip(context: Context, uri: Uri) {
-        launch {
+        launchFlash(context, "Recovery zip") {
             _clearFlash()
             addMessage("Copying zip ...")
             _copyFile(context, uri)
@@ -896,6 +1013,7 @@ class SlotViewModel(
                 if (!zip.exists()) {
                     throw Exception("Recovery zip is missing")
                 }
+                autoBackupBeforeFlash(context, { addMessage(it) }, extraPartition = "recovery")
                 _wasFlashSuccess.value = false
                 addMessage("Extracting recovery.img ...")
                 ZipFile(zip).use { z ->
@@ -949,7 +1067,7 @@ class SlotViewModel(
 
     @OptIn(ExperimentalSerializationApi::class)
     fun flashImage(context: Context, uri: Uri, partitionName: String) {
-        launch {
+        launchFlash(context, "Image: $partitionName") {
             _clearFlash()
             addMessage("Copying image ...")
             _copyFile(context, uri)
@@ -960,6 +1078,7 @@ class SlotViewModel(
             try {
                 if (image.exists()) {
                     addMessage("Copied $flashFilename")
+                    autoBackupBeforeFlash(context, { addMessage(it) }, extraPartition = partitionName)
                     _wasFlashSuccess.value = false
                     addMessage("Flashing $flashFilename to $partitionName ...")
                     val blockDevice = PartitionUtil.findPartitionBlockDevice(context, partitionName, slotSuffix)
@@ -1065,7 +1184,7 @@ class SlotViewModel(
         backupFirst: Boolean,
         suffixes: List<String>
     ) {
-        launch {
+        launchFlash(context, "Custom partition: $partitionName") {
             _clearFlash()
             flashUri = uri
             flashFilename = "custom_flash.img"
@@ -1164,3 +1283,12 @@ class SlotViewModel(
         }
     }
 }
+
+/** Name prefix of automatic backups made right before a flash; only these are pruned. */
+private const val AUTO_BACKUP_PREFIX = "auto_"
+
+/** What an automatic backup saves, if the device has it: everything a kernel flash can touch. */
+private val AUTO_BACKUP_PARTITIONS = listOf("boot", "init_boot", "vendor_boot", "vendor_kernel_boot", "dtbo", "vbmeta")
+
+/** Refuse to start an automatic backup with less than this free, so a flash cannot fail half way for lack of space. */
+private const val MIN_FREE_BYTES_FOR_AUTO_BACKUP = 400L * 1024 * 1024

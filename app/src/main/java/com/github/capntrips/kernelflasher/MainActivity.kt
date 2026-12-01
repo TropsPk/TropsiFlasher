@@ -59,6 +59,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.github.capntrips.kernelflasher.common.KernelUtil
 import com.github.capntrips.kernelflasher.ui.components.DialogButton
+import com.github.capntrips.kernelflasher.common.FlashJournal
 import com.github.capntrips.kernelflasher.ui.screens.RefreshableScreen
 import com.github.capntrips.kernelflasher.ui.screens.settings.SettingsContent
 import com.github.capntrips.kernelflasher.ui.screens.backups.BackupsContent
@@ -151,6 +152,8 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        AppSettings.ensureInit(this)
+        FlashJournal.load(this)
 
         val isZipIntent = intent?.action == Intent.ACTION_VIEW &&
                 (intent.type == "application/zip" || intent.data?.toString()?.endsWith(".zip") == true)

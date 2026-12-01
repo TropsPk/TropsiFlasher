@@ -300,7 +300,7 @@ private fun SupportDialog(onDismiss: () -> Unit) {
                 }
 
                 Spacer(Modifier.height(8.dp))
-                DialogButton(stringResource(R.string.support_close), onDismiss)
+                DialogButton(stringResource(R.string.support_close), onClick = onDismiss)
             }
         }
     }

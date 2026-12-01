@@ -15,6 +15,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import com.github.capntrips.kernelflasher.SharedViewModels
+import com.github.capntrips.kernelflasher.common.FlashJournal
+import com.github.capntrips.kernelflasher.common.FlashOperations
 import com.github.capntrips.kernelflasher.common.PartitionUtil
 import com.github.capntrips.kernelflasher.common.extensions.ExtendedFile.outputStream
 import com.github.capntrips.kernelflasher.common.extensions.ExtendedFile.readText
@@ -202,22 +204,30 @@ class BackupsViewModel(
 
     fun restore(context: Context, slotSuffix: String) {
         launch {
-            _clearRestore()
-            @SuppressLint("SdCardPath")
-            val externalDir = File("/sdcard/KernelFlasher")
-            val backupsDir = fileSystemManager.getFile("$externalDir/backups")
-            val backupDir = backupsDir.getChildFile(currentBackup!!)
-            if (!backupDir.exists()) {
-                log(context, "Backup $currentBackup does not exists", shouldThrow = true)
-                return@launch
+            // Same protection as a flash: keep the app alive while partitions are written, and record the job.
+            FlashOperations.begin(context, "Restore backup")
+            val journalId = FlashJournal.begin(context, "Restore: ${currentBackup ?: "backup"}", slotSuffix)
+            try {
+                _clearRestore()
+                @SuppressLint("SdCardPath")
+                val externalDir = File("/sdcard/KernelFlasher")
+                val backupsDir = fileSystemManager.getFile("$externalDir/backups")
+                val backupDir = backupsDir.getChildFile(currentBackup!!)
+                if (!backupDir.exists()) {
+                    log(context, "Backup $currentBackup does not exists", shouldThrow = true)
+                    return@launch
+                }
+                addMessage("Restoring backup $currentBackup")
+                val hashes = restorePartitions(context, backupDir, slotSuffix)
+                if (hashes == null) {
+                    log(context, "No partitions restored", shouldThrow = true)
+                }
+                addMessage("Backup $currentBackup restored")
+                wasRestored = true
+            } finally {
+                FlashJournal.finish(context, journalId, wasRestored == true)
+                FlashOperations.end(context)
             }
-            addMessage("Restoring backup $currentBackup")
-            val hashes = restorePartitions(context, backupDir, slotSuffix)
-            if (hashes == null) {
-                log(context, "No partitions restored", shouldThrow = true)
-            }
-            addMessage("Backup $currentBackup restored")
-            wasRestored = true
         }
     }
 

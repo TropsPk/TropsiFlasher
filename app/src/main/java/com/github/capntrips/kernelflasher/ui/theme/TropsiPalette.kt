@@ -161,7 +161,7 @@ fun resolvePalette(id: ThemeId): TropsiPalette {
         ThemeId.VIOLET -> VioletPalette
         ThemeId.EMERALD -> EmeraldPalette
         ThemeId.MATERIAL_YOU ->
-            if (isMaterialYouSupported) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val scheme = dynamicDarkColorScheme(context)
                 TropsiRedPalette.copy(
                     id = ThemeId.MATERIAL_YOU,
