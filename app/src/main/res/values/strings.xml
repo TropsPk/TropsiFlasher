@@ -174,4 +174,7 @@
     <string name="history_running">Running</string>
     <string name="history_working">Booted fine</string>
     <string name="history_issue">Had issues</string>
+    <!-- Update download -->
+    <string name="download_progress">Downloading… %1$d%%</string>
+    <string name="download_progress_unknown">Downloading…</string>
 </resources>
