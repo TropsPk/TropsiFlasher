@@ -8,6 +8,8 @@ import android.provider.MediaStore
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.ViewModel
@@ -26,6 +28,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -56,6 +59,17 @@ class UpdatesViewModel(
         get() = _updates
     val isRefreshing: Boolean
         get() = _isRefreshing.value
+
+    private val _isDownloading = mutableStateOf(false)
+    private val _downloadProgress = mutableFloatStateOf(-1f)
+
+    /** True while a kernel zip is being downloaded. */
+    val isDownloading: Boolean
+        get() = _isDownloading.value
+
+    /** 0..1 while the size is known, -1 when it is not. */
+    val downloadProgress: Float
+        get() = _downloadProgress.floatValue
 
     init {
         launch {
@@ -188,14 +202,57 @@ class UpdatesViewModel(
                     .url(remoteUri.toString())
                     .build()
 
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) throw IOException("Unexpected response: $response")
-                    response.body!!.byteStream().use { inputStream ->
-                        context.contentResolver.openOutputStream(uri)!!.use { outputStream ->
-                            inputStream.copyTo(outputStream)
+                val expectedSha1 = currentUpdate!!.kernelSha1.trim().lowercase()
+                _isDownloading.value = true
+                _downloadProgress.floatValue = -1f
+                try {
+                    client.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) throw IOException("Unexpected response: $response")
+                        val body = response.body!!
+                        val total = body.contentLength()
+                        val digest = MessageDigest.getInstance("SHA-1")
+                        var done = 0L
+                        var lastPercent = -1
+                        body.byteStream().use { inputStream ->
+                            context.contentResolver.openOutputStream(uri)!!.use { outputStream ->
+                                val buffer = ByteArray(1 shl 16)
+                                while (true) {
+                                    val n = inputStream.read(buffer)
+                                    if (n < 0) break
+                                    outputStream.write(buffer, 0, n)
+                                    digest.update(buffer, 0, n)
+                                    done += n
+                                    if (total > 0) {
+                                        val percent = (done * 100 / total).toInt()
+                                        if (percent != lastPercent) {
+                                            lastPercent = percent
+                                            _downloadProgress.floatValue = percent / 100f
+                                        }
+                                    }
+                                }
+                            }
                         }
+                        val actualSha1 = digest.digest().joinToString("") { "%02x".format(it) }
+                        if (expectedSha1.length == 40 && expectedSha1 != actualSha1) {
+                            // The file is not what the update feed promised, so do not leave it lying around.
+                            try {
+                                context.contentResolver.delete(uri, null, null)
+                            } catch (_: Exception) {
+                            }
+                            throw IOException("Download does not match its SHA-1 and was deleted (expected $expectedSha1, got $actualSha1)")
+                        }
+                        log(context, if (expectedSha1.length == 40) "Saved $filename to Downloads (SHA-1 verified)" else "Saved $filename to Downloads")
                     }
-                    log(context, "Saved $filename to Downloads")
+                } catch (e: Exception) {
+                    // Never leave an empty or half-written zip in Downloads.
+                    try {
+                        context.contentResolver.delete(uri, null, null)
+                    } catch (_: Exception) {
+                    }
+                    throw e
+                } finally {
+                    _isDownloading.value = false
+                    _downloadProgress.floatValue = -1f
                 }
             }
         }

@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun DialogButton(
 	buttonText: String,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     TextButton(
@@ -26,11 +27,12 @@ fun DialogButton(
             horizontal = ButtonDefaults.ContentPadding.calculateLeftPadding(LayoutDirection.Ltr) - (6.667).dp,
             vertical = ButtonDefaults.ContentPadding.calculateTopPadding()
         ),
+        enabled = enabled,
         onClick = onClick
     ) {
         Text(buttonText, 
 		maxLines = 1,
-		color = MaterialTheme.colorScheme.primary
+		color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.38f)
 		)
     }
 }

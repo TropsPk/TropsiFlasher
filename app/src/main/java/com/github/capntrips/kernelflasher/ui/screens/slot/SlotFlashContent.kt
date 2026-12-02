@@ -17,6 +17,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.getValue
+import com.github.capntrips.kernelflasher.ui.components.ZipReviewBlock
+import com.github.capntrips.kernelflasher.common.ZipReview
+import com.github.capntrips.kernelflasher.common.ZipInspector
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -213,7 +219,9 @@ fun ColumnScope.SlotFlashContent(
             stringResource(if (isBackupResult) R.string.backup else R.string.flash),
             if (isAk3)
                 viewModel.uiPrintedOutput
-            else viewModel.flashOutput
+            else viewModel.flashOutput,
+            isRunning = viewModel.isRefreshing.value,
+            wasSuccessful = viewModel.wasFlashSuccess.value
         ) {
             AnimatedVisibility(!viewModel.isRefreshing.value && viewModel.wasFlashSuccess.value != null) {
                 Column {
@@ -315,11 +323,31 @@ fun ColumnScope.SlotFlashContent(
             else -> "Unable to determine filename!"
         }
 
+        // Zip review: size, SHA-256, kernel name and device list, read before anything is flashed.
+        val reviewUri = viewModel.flashActionURI
+        val needsReview = reviewUri != null && (
+            viewModel.flashActionType == "flashAk3" ||
+                viewModel.flashActionType == "flashAk3_mkbootfs" ||
+                viewModel.flashActionType == "flashRecoveryZip"
+            )
+        val zipReview by produceState<ZipReview?>(
+            initialValue = null,
+            reviewUri,
+            viewModel.flashActionType
+        ) {
+            value = if (needsReview) {
+                ZipInspector.inspect(context, reviewUri!!, viewModel.flashActionType != "flashRecoveryZip")
+            } else null
+        }
+
         AlertDialog(
             onDismissRequest = { viewModel.hideConfirmDialog() },
             title = { Text("CAUTION!", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text("Are you sure you want to flash this file?", fontWeight = FontWeight.Bold)
                     
                     Text("Source: $filename")
@@ -338,11 +366,17 @@ fun ColumnScope.SlotFlashContent(
                             Text("This partition is sensitive. A wrong image can stop the phone from working.", fontWeight = FontWeight.Bold)
                         }
                     }
+                    if (needsReview) {
+                        ZipReviewBlock(zipReview)
+                    }
                 }
             },
             confirmButton = {
+                // Not clickable until the zip check has finished and found nothing blocking.
+                val review = zipReview
                 DialogButton(
-                    "Flash"
+                    "Flash",
+                    enabled = !needsReview || (review != null && !review.isBlocked)
                 ) {
                     viewModel.hideConfirmDialog()
                     val isOtherFlash =

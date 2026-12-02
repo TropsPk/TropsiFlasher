@@ -15,6 +15,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import com.github.capntrips.kernelflasher.ui.theme.palette
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +59,27 @@ fun ColumnScope.UpdatesViewContent(
                 mutableMaxWidth = cardWidth
             )
         }
+        if (viewModel.isDownloading) {
+            Spacer(Modifier.height(8.dp))
+            if (viewModel.downloadProgress >= 0f) {
+                Text(stringResource(R.string.download_progress, (viewModel.downloadProgress * 100).toInt()))
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { viewModel.downloadProgress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = palette.bright,
+                    trackColor = palette.hairline
+                )
+            } else {
+                Text(stringResource(R.string.download_progress_unknown))
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = palette.bright,
+                    trackColor = palette.hairline
+                )
+            }
+        }
         AnimatedVisibility(!viewModel.isRefreshing) {
             Column {
                 Spacer(Modifier.height(5.dp))
@@ -68,7 +91,6 @@ fun ColumnScope.UpdatesViewContent(
                 ) {
                     Text(stringResource(R.string.changelog))
                 }
-                // TODO: add download progress indicator
                 TropsiButton(
                     modifier = Modifier
                         .fillMaxWidth(),

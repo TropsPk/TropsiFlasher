@@ -23,3 +23,8 @@ val NeonSoft = Color(0xFFCDE9FF)
 
 val Chrome = Color(0xFFE6E6F0)          // text on dark
 val Smoke = Color(0xFF9A9AAE)           // secondary text
+
+// Semantic log colours: the same in every theme so errors and successes always read the same way.
+val LogSuccess = Color(0xFF4CD27A)
+val LogWarning = Color(0xFFFFB454)
+val LogError = Color(0xFFFF6B6B)

@@ -90,4 +90,93 @@
     <string name="unbootable">Unbootable</string>
     <string name="successful">Successful</string>
     <!-- TODO: Make error and success messages string resources -->
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_effects">Effects</string>
+    <string name="settings_flashing">Flashing</string>
+    <string name="settings_about">About</string>
+    <string name="theme_name_tropsi_red" translatable="false">Tropsi Red</string>
+    <string name="theme_name_neon_blue" translatable="false">Neon Blue</string>
+    <string name="theme_name_amoled_pure" translatable="false">AMOLED Pure</string>
+    <string name="theme_name_violet" translatable="false">Violet</string>
+    <string name="theme_name_emerald" translatable="false">Emerald</string>
+    <string name="theme_name_material_you" translatable="false">Material You</string>
+    <string name="theme_name_light" translatable="false">White</string>
+    <string name="theme_desc_tropsi_red">Default. Red with a blue rim light</string>
+    <string name="theme_desc_neon_blue">Blue accent with a red highlight</string>
+    <string name="theme_desc_amoled_pure">Pure black panels, no glow or rim light</string>
+    <string name="theme_desc_violet">Violet accent with teal highlights</string>
+    <string name="theme_desc_emerald">Green accent with amber highlights</string>
+    <string name="theme_desc_material_you">Colours from your wallpaper (Android 12+)</string>
+    <string name="theme_desc_light">Light mode. White background, dark text, no glow</string>
+    <string name="setting_glow">Glow effects</string>
+    <string name="setting_glow_desc">Soft light behind the header, cards and active buttons</string>
+    <string name="setting_rim">Rim light</string>
+    <string name="setting_rim_desc">Gradient edge on cards and buttons</string>
+    <string name="setting_haptics">Haptic feedback</string>
+    <string name="setting_haptics_desc">A light tick when you press buttons</string>
+    <string name="setting_keep_screen_on">Keep screen on while flashing</string>
+    <string name="setting_keep_screen_on_desc">Stops the screen from sleeping during a flash or restore</string>
+    <string name="setting_backup_before_flash">Backup before flashing</string>
+    <string name="setting_backup_before_flash_desc">Saves the current boot images first so you can go back</string>
+    <string name="setting_keep_backups">Automatic backups to keep</string>
+    <string name="setting_keep_backups_desc">Per slot. Older automatic backups are deleted</string>
+    <string name="settings_reset_appearance">Reset appearance</string>
+    <string name="settings_version">Version</string>
+    <!-- Flash log -->
+    <string name="log_running">Running</string>
+    <string name="log_completed">Completed</string>
+    <string name="log_failed">Failed</string>
+    <string name="log_copy">Copy log</string>
+    <string name="log_share">Share log</string>
+    <string name="log_copied">Log copied</string>
+    <!-- Home -->
+    <string name="stat_slot">Slot</string>
+    <string name="stat_kernel">Kernel</string>
+    <string name="stat_backups">Backups</string>
+    <string name="bento_backups_sub">%1$d saved</string>
+    <string name="bento_updates_sub">Kernel releases</string>
+    <string name="bento_reboot_sub">Recovery, bootloader, EDL</string>
+    <!-- Flash safety -->
+    <string name="flash_channel_name">Flash operations</string>
+    <string name="flash_notification_title">Flashing in progress</string>
+    <string name="flash_notification_text">Keep the phone on and do not reboot until this finishes</string>
+    <string name="auto_backup_saving">Saving automatic backup %1$s</string>
+    <string name="auto_backup_saved">Automatic backup saved</string>
+    <string name="auto_backup_failed">Automatic backup failed: %1$s. Flash cancelled. You can turn off \"Backup before flashing\" in Settings to skip it.</string>
+    <string name="auto_backup_low_space">Not enough free storage for a backup</string>
+    <string name="zip_checking">Checking zip…</string>
+    <string name="zip_size">Size: %1$s</string>
+    <string name="zip_sha256">SHA-256: %1$s</string>
+    <string name="zip_kernel">Kernel: %1$s</string>
+    <string name="zip_devices">Built for: %1$s</string>
+    <string name="zip_no_device_check">This zip does not check the device</string>
+    <string name="zip_device_mismatch">Your device (%1$s) is not in this zip\'s device list. Flashing it may not work.</string>
+    <string name="zip_problem_invalid">Not a valid zip file</string>
+    <string name="zip_problem_no_script">anykernel.sh not found, so this is not an AnyKernel zip</string>
+    <string name="zip_problem_unsafe">Unsafe file path inside the zip: %1$s</string>
+    <string name="zip_problem_duplicate">Duplicate file inside the zip: %1$s</string>
+    <string name="zip_problem_too_many">The zip has too many files</string>
+    <string name="journal_interrupted_title">A flash did not finish</string>
+    <string name="journal_interrupted_body">%1$s (%2$s) stopped before it was done. Your boot image may be incomplete.</string>
+    <string name="journal_backup_hint">Automatic backup you can restore: %1$s</string>
+    <string name="journal_open_backups">Open backups</string>
+    <string name="journal_dismiss">Dismiss</string>
+    <string name="journal_reboot_title">Did your phone boot fine?</string>
+    <string name="journal_reboot_body">It restarted after %1$s (%2$s).</string>
+    <string name="journal_works">It works</string>
+    <string name="journal_issue">Had issues</string>
+    <string name="settings_history">Flash history</string>
+    <string name="history_empty">Nothing flashed yet</string>
+    <string name="history_success">Done</string>
+    <string name="history_failed">Failed</string>
+    <string name="history_interrupted">Interrupted</string>
+    <string name="history_running">Running</string>
+    <string name="history_working">Booted fine</string>
+    <string name="history_issue">Had issues</string>
+    <!-- Update download -->
+    <string name="download_progress">Downloading… %1$d%%</string>
+    <string name="download_progress_unknown">Downloading…</string>
 </resources>

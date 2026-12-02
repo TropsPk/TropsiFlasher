@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -47,11 +49,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.github.capntrips.kernelflasher.R
 import com.github.capntrips.kernelflasher.ui.screens.main.MainViewModel
-import com.github.capntrips.kernelflasher.ui.theme.Neon
-import com.github.capntrips.kernelflasher.ui.theme.RedBright
-import com.github.capntrips.kernelflasher.ui.theme.RedCore
+import com.github.capntrips.kernelflasher.ui.theme.glowEnabled
+import com.github.capntrips.kernelflasher.ui.theme.palette
 import kotlinx.serialization.ExperimentalSerializationApi
 
 @ExperimentalMaterialApi
@@ -66,6 +68,8 @@ fun RefreshableScreen(
 ) {
     val navigationBars = WindowInsets.navigationBars.asPaddingValues()
     val context = LocalContext.current
+    val p = palette
+    val glowOn = glowEnabled
     val state = rememberPullRefreshState(viewModel.isRefreshing, onRefresh = {
         viewModel.refresh(context)
     })
@@ -74,13 +78,15 @@ fun RefreshableScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .drawBehind {
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(RedCore.copy(alpha = 0.22f), Color.Transparent),
-                        center = Offset(size.width * 0.5f, 0f),
-                        radius = size.width * 0.9f
+                if (glowOn) {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(p.core.copy(alpha = 0.22f), Color.Transparent),
+                            center = Offset(size.width * 0.5f, 0f),
+                            radius = size.width * 0.9f
+                        )
                     )
-                )
+                }
             }
     ) {
     Scaffold(
@@ -118,6 +124,11 @@ fun RefreshableScreen(
 
 @Composable
 private fun TropsiHeader(viewModel: MainViewModel, navController: NavController) {
+    val p = palette
+    val glowOn = glowEnabled
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val route = backStackEntry?.destination?.route
+    val showSettingsButton = route != null && route != "settings" && !route.startsWith("error")
     Box(
         Modifier.fillMaxWidth()) {
         if (navController.previousBackStackEntry != null) {
@@ -155,7 +166,7 @@ private fun TropsiHeader(viewModel: MainViewModel, navController: NavController)
                         withStyle(
                             SpanStyle(
                                 brush = Brush.horizontalGradient(
-                                    listOf(Color(0xFFB80010), RedCore, RedBright, Color(0xFFFF6A5C))
+                                    listOf(p.forge, p.core, p.bright, p.hot)
                                 )
                             )
                         ) { append(last) }
@@ -164,11 +175,13 @@ private fun TropsiHeader(viewModel: MainViewModel, navController: NavController)
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontSize = 24.sp,
                         letterSpacing = 2.5.sp,
-                        shadow = Shadow(
-                            color = RedCore.copy(alpha = 0.55f),
-                            offset = Offset.Zero,
-                            blurRadius = 24f
-                        )
+                        shadow = if (glowOn) {
+                            Shadow(
+                                color = p.core.copy(alpha = 0.55f),
+                                offset = Offset.Zero,
+                                blurRadius = 24f
+                            )
+                        } else null
                     ),
                     maxLines = 1
                 )
@@ -179,9 +192,28 @@ private fun TropsiHeader(viewModel: MainViewModel, navController: NavController)
                         .height(2.dp)
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color.Transparent, Neon, RedBright, Color.Transparent)
+                                listOf(Color.Transparent, p.neon, p.bright, Color.Transparent)
                             )
                         )
+                )
+            }
+        }
+        AnimatedVisibility(
+            visible = showSettingsButton && !viewModel.isRefreshing,
+            modifier = Modifier.align(Alignment.TopEnd),
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            IconButton(
+                onClick = {
+                    navController.navigate("settings") { launchSingleTop = true }
+                },
+                modifier = Modifier.padding(vertical = 8.dp)
+            ) {
+                Icon(
+                    Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.settings),
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
         }

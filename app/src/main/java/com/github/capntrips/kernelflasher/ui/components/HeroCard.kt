@@ -53,12 +53,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.github.capntrips.kernelflasher.R
-import com.github.capntrips.kernelflasher.ui.theme.Hairline
-import com.github.capntrips.kernelflasher.ui.theme.Neon
-import com.github.capntrips.kernelflasher.ui.theme.RedBright
-import com.github.capntrips.kernelflasher.ui.theme.RedCore
 import com.github.capntrips.kernelflasher.ui.theme.RimBorder
 import com.github.capntrips.kernelflasher.ui.theme.TropsiCardShape
+import com.github.capntrips.kernelflasher.ui.theme.glowEnabled
+import com.github.capntrips.kernelflasher.ui.theme.palette
 
 /** Brand card for the main screen: developer name and Support Me button on the left, the full cat on the right. */
 @Composable
@@ -67,6 +65,8 @@ fun HeroCard() {
     val name = stringResource(R.string.developer_name)
     val lead = name.dropLast(2)
     val tail = name.takeLast(2)
+    val p = palette
+    val glowOn = glowEnabled
     Surface(
         shape = TropsiCardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -77,20 +77,22 @@ fun HeroCard() {
                 .fillMaxWidth()
                 .height(184.dp)
                 .drawBehind {
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(RedCore.copy(alpha = 0.42f), Color.Transparent),
-                            center = Offset(size.width * 0.78f, size.height * 0.45f),
-                            radius = size.width * 0.55f
+                    if (glowOn) {
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(p.core.copy(alpha = 0.42f), Color.Transparent),
+                                center = Offset(size.width * 0.78f, size.height * 0.45f),
+                                radius = size.width * 0.55f
+                            )
                         )
-                    )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(Neon.copy(alpha = 0.20f), Color.Transparent),
-                            center = Offset(size.width * 0.56f, size.height * 0.85f),
-                            radius = size.width * 0.35f
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(p.neon.copy(alpha = 0.20f), Color.Transparent),
+                                center = Offset(size.width * 0.56f, size.height * 0.85f),
+                                radius = size.width * 0.35f
+                            )
                         )
-                    )
+                    }
                 }
         ) {
             // The whole figure is shown (ContentScale.Fit, no cropping); text gets the remaining width.
@@ -114,7 +116,7 @@ fun HeroCard() {
                 Text(
                     text = buildAnnotatedString {
                         append(lead)
-                        withStyle(SpanStyle(color = RedBright)) { append(tail) }
+                        withStyle(SpanStyle(color = p.bright)) { append(tail) }
                     },
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.headlineSmall,
@@ -144,7 +146,7 @@ private fun SupportSection(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, Hairline)
+        border = BorderStroke(1.dp, palette.hairline)
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(
@@ -175,6 +177,8 @@ private fun SupportDialog(onDismiss: () -> Unit) {
     val title = stringResource(R.string.support)
     val titleLead = title.substringBeforeLast(' ', "")
     val titleLast = title.substringAfterLast(' ')
+    val p = palette
+    val glowOn = glowEnabled
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -191,13 +195,15 @@ private fun SupportDialog(onDismiss: () -> Unit) {
             Column(
                 modifier = Modifier
                     .drawBehind {
-                        drawRect(
-                            brush = Brush.radialGradient(
-                                colors = listOf(RedCore.copy(alpha = 0.30f), Color.Transparent),
-                                center = Offset(size.width * 0.5f, 0f),
-                                radius = size.width * 0.8f
+                        if (glowOn) {
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(p.core.copy(alpha = 0.30f), Color.Transparent),
+                                    center = Offset(size.width * 0.5f, 0f),
+                                    radius = size.width * 0.8f
+                                )
                             )
-                        )
+                        }
                     }
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 22.dp),
@@ -213,7 +219,7 @@ private fun SupportDialog(onDismiss: () -> Unit) {
                 Text(
                     text = buildAnnotatedString {
                         if (titleLead.isNotEmpty()) append("$titleLead ")
-                        withStyle(SpanStyle(color = RedBright)) { append(titleLast) }
+                        withStyle(SpanStyle(color = p.bright)) { append(titleLast) }
                     },
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.headlineSmall
@@ -233,8 +239,8 @@ private fun SupportDialog(onDismiss: () -> Unit) {
                 ) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Color.Black,
-                        border = BorderStroke(1.dp, Hairline)
+                        color = if (p.isDark) Color.Black else p.panelHigh,
+                        border = BorderStroke(1.dp, p.hairline)
                     ) {
                         SelectionContainer {
                             Text(
@@ -294,7 +300,7 @@ private fun SupportDialog(onDismiss: () -> Unit) {
                 }
 
                 Spacer(Modifier.height(8.dp))
-                DialogButton(stringResource(R.string.support_close), onDismiss)
+                DialogButton(stringResource(R.string.support_close), onClick = onDismiss)
             }
         }
     }
