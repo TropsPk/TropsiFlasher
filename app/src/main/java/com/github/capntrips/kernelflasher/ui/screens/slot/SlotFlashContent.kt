@@ -49,6 +49,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import com.github.capntrips.kernelflasher.ui.components.rememberFilePicker
+import com.github.capntrips.kernelflasher.ui.components.BentoTile
+import com.github.capntrips.kernelflasher.AppSettings
 import androidx.compose.ui.unit.ExperimentalUnitApi
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
@@ -96,75 +100,147 @@ fun ColumnScope.SlotFlashContent(
     BackHandler(enabled = ((isFlashAk3 || isImageFlashResult || isBackupResult) && isRefreshing.value)) { }
 
     if (isSlotScreen) {
-        SlotCard(
-            title = stringResource(slotTitleRes(slotSuffix)),
-            viewModel = viewModel,
-            navController = navController,
-            isSlotScreen = true,
-            showDlkm = false
-        )
-        Spacer(Modifier.height(16.dp))
+        // The two flash choosers show a short header instead of the full slot card.
+        val isFlashChooser = isFlashScreen || isFlashImage
+        if (!isFlashChooser) {
+            SlotCard(
+                title = stringResource(slotTitleRes(slotSuffix)),
+                viewModel = viewModel,
+                navController = navController,
+                isSlotScreen = true,
+                showDlkm = false
+            )
+            Spacer(Modifier.height(16.dp))
+        }
         if (isFlashScreen) {
-            DataCard (stringResource(R.string.flash))
-            Spacer(Modifier.height(5.dp))
-            Box(modifier = Modifier.fillMaxWidth()) {
-                FlashButton(stringResource(R.string.kernel_zip), "zip" ,callback = { uri ->
-                    viewModel.flashActionType = "flashAk3"
+            DataCard(
+                title = stringResource(R.string.flash),
+                badge = stringResource(slotTitleRes(slotSuffix))
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(
+                    if (AppSettings.backupBeforeFlash) R.string.flash_intro_backup else R.string.flash_intro_no_backup
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(Modifier.height(12.dp))
+
+            // The usual way: an AnyKernel3 zip.
+            val pickKernelZip = rememberFilePicker("zip") { uri ->
+                viewModel.flashActionType = "flashAk3"
+                viewModel.flashActionURI = uri
+                viewModel.showConfirmDialog()
+            }
+            BentoTile(
+                title = stringResource(R.string.flash_opt_kernel),
+                subtitle = stringResource(R.string.flash_opt_kernel_sub),
+                icon = painterResource(R.drawable.ic_stat_flash),
+                modifier = Modifier.fillMaxWidth(),
+                wide = true,
+                primary = true,
+                onClick = pickKernelZip
+            )
+
+            // Images
+            if (PartitionUtil.AvailablePartitions.contains("boot")) {
+                val pickBootImage = rememberFilePicker("img") { uri ->
+                    viewModel.flashActionType = "flashImage"
+                    viewModel.flashActionPartName = "boot"
                     viewModel.flashActionURI = uri
                     viewModel.showConfirmDialog()
-                })
-                // Small "AK3" tag in the top right corner. It has no click handler, so taps reach the button.
-                Text(
-                    "AK3",
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 5.dp, end = 14.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                }
+                Spacer(Modifier.height(8.dp))
+                BentoTile(
+                    title = stringResource(R.string.flash_opt_boot),
+                    subtitle = stringResource(R.string.flash_opt_boot_sub),
+                    icon = painterResource(R.drawable.ic_file),
+                    modifier = Modifier.fillMaxWidth(),
+                    wide = true,
+                    onClick = pickBootImage
                 )
             }
-            // GKI-only tools (KernelSU LKM). Hidden on non-GKI devices (kernel < 5.10), e.g. OnePlus SM8250 on 4.19.
-            if (KernelUtil.isGkiCapable) {
-                FlashButton(stringResource(R.string.flash_ak3_zip_mkbootfs), "zip" ,callback = { uri ->
-                    viewModel.flashActionType = "flashAk3_mkbootfs"
-                    viewModel.flashActionURI = uri
-                    viewModel.showConfirmDialog()
-                })
-                FlashButton(stringResource(R.string.flash_ksu_lkm), "ko" ,callback = { uri ->
-                    viewModel.flashActionType = "flashKsuDriver"
-                    viewModel.flashActionURI = uri
-                    viewModel.showConfirmDialog()
-                })
-            }
             if (PartitionUtil.AvailablePartitions.contains("recovery")) {
-                FlashButton(stringResource(R.string.flash_recovery_img), "img" ,callback = { uri ->
+                val pickRecoveryImage = rememberFilePicker("img") { uri ->
                     viewModel.flashActionType = "flashImage"
                     viewModel.flashActionPartName = "recovery"
                     viewModel.flashActionURI = uri
                     viewModel.showConfirmDialog()
-                })
-                FlashButton(stringResource(R.string.flash_recovery_zip), "zip" ,callback = { uri ->
-                    viewModel.flashActionType = "flashRecoveryZip"
-                    viewModel.flashActionURI = uri
-                    viewModel.showConfirmDialog()
-                })
-            }
-            TropsiButton(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                shape = TropsiShape,
-                onClick = {
-                    navController.navigate("slot$slotSuffix/flash/image")
                 }
+                Spacer(Modifier.height(8.dp))
+                BentoTile(
+                    title = stringResource(R.string.flash_opt_recovery),
+                    subtitle = stringResource(R.string.flash_opt_recovery_sub),
+                    icon = painterResource(R.drawable.ic_file),
+                    modifier = Modifier.fillMaxWidth(),
+                    wide = true,
+                    onClick = pickRecoveryImage
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            BentoTile(
+                title = stringResource(R.string.flash_opt_other),
+                subtitle = stringResource(R.string.flash_opt_other_sub),
+                icon = painterResource(R.drawable.ic_file),
+                modifier = Modifier.fillMaxWidth(),
+                wide = true,
+                onClick = { navController.navigate("slot$slotSuffix/flash/image") }
+            )
+
+            // Less common choices stay out of the way until asked for.
+            var showAdvanced by remember { mutableStateOf(false) }
+            Spacer(Modifier.height(12.dp))
+            TropsiButton(
+                modifier = Modifier.fillMaxWidth(),
+                shape = TropsiShape,
+                onClick = { showAdvanced = !showAdvanced }
             ) {
-                Text(stringResource(R.string.flash_partition_image))
+                Text(stringResource(R.string.flash_advanced) + if (showAdvanced) "  \u25B2" else "  \u25BC")
+            }
+            AnimatedVisibility(showAdvanced) {
+                Column {
+                    // GKI-only tools (KernelSU LKM). Hidden on non-GKI devices (kernel < 5.10), e.g. OnePlus SM8250 on 4.19.
+                    if (KernelUtil.isGkiCapable) {
+                        FlashButton(stringResource(R.string.flash_ak3_zip_mkbootfs), "zip" ,callback = { uri ->
+                            viewModel.flashActionType = "flashAk3_mkbootfs"
+                            viewModel.flashActionURI = uri
+                            viewModel.showConfirmDialog()
+                        })
+                        FlashButton(stringResource(R.string.flash_ksu_lkm), "ko" ,callback = { uri ->
+                            viewModel.flashActionType = "flashKsuDriver"
+                            viewModel.flashActionURI = uri
+                            viewModel.showConfirmDialog()
+                        })
+                    }
+                    if (PartitionUtil.AvailablePartitions.contains("recovery")) {
+                        FlashButton(stringResource(R.string.flash_recovery_zip), "zip" ,callback = { uri ->
+                            viewModel.flashActionType = "flashRecoveryZip"
+                            viewModel.flashActionURI = uri
+                            viewModel.showConfirmDialog()
+                        })
+                    }
+                }
             }
         } else if (isFlashImage) {
-            DataCard (stringResource(R.string.flash_partition_image))
-            Spacer(Modifier.height(5.dp))
-            for (partitionName in PartitionUtil.AvailablePartitions) {
-                FlashButton(partitionName, "img" ,callback = { uri ->
+            DataCard(
+                title = stringResource(R.string.flash_partition_image),
+                badge = stringResource(slotTitleRes(slotSuffix))
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.flash_image_intro),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(Modifier.height(12.dp))
+            // Common partitions first, with a plain-words hint; the rest follow in their usual order.
+            val partitions = PartitionUtil.AvailablePartitions.sortedBy {
+                val rank = PARTITION_ORDER.indexOf(it)
+                if (rank >= 0) rank else PARTITION_ORDER.size
+            }
+            for (partitionName in partitions) {
+                FlashButton(partitionLabel(partitionName), "img" ,callback = { uri ->
                     viewModel.flashActionType = "flashImage"
                     viewModel.flashActionURI = uri
                     viewModel.flashActionPartName = partitionName
@@ -487,4 +563,20 @@ fun ColumnScope.SlotFlashContent(
         )
     }
 }
-        
+
+/** Partitions most people flash, in the order they are listed. Everything else follows. */
+private val PARTITION_ORDER = listOf("boot", "init_boot", "vendor_boot", "vendor_kernel_boot", "recovery", "dtbo", "vbmeta")
+
+/** Button text for a partition: its real name plus a plain-words hint where there is one. */
+private fun partitionLabel(name: String): String = when (name) {
+    "boot" -> "boot  \u00B7  kernel and ramdisk (most common)"
+    "init_boot" -> "init_boot  \u00B7  ramdisk (Android 13+)"
+    "vendor_boot" -> "vendor_boot  \u00B7  vendor ramdisk"
+    "vendor_kernel_boot" -> "vendor_kernel_boot  \u00B7  vendor kernel"
+    "recovery" -> "recovery  \u00B7  custom recovery"
+    "dtbo" -> "dtbo  \u00B7  device tree overlay"
+    "vbmeta" -> "vbmeta  \u00B7  verification (advanced)"
+    "system_dlkm" -> "system_dlkm  \u00B7  system modules (advanced)"
+    "vendor_dlkm" -> "vendor_dlkm  \u00B7  vendor modules (advanced)"
+    else -> name
+}

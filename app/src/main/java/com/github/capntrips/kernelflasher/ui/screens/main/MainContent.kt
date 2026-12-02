@@ -17,7 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -30,11 +32,13 @@ import com.github.capntrips.kernelflasher.ui.components.JournalBanner
 import com.github.capntrips.kernelflasher.ui.components.PremiumButton
 import com.github.capntrips.kernelflasher.ui.components.SlotCard
 import com.github.capntrips.kernelflasher.ui.components.StatTile
+import com.github.capntrips.kernelflasher.ui.components.rememberFilePicker
 import kotlinx.serialization.ExperimentalSerializationApi
 
 /**
- * Home screen as a bento dashboard: brand card, three stat tiles, the slot cards (the way into
- * flashing), big action tiles, device details and the log buttons.
+ * Home screen. Flashing comes first, because it is what most people open the app for:
+ * brand card, then the two big Flash tiles, then stats, shortcuts (backups, updates, reboot),
+ * the slot details, device details and the log buttons.
  */
 @ExperimentalMaterial3Api
 @ExperimentalSerializationApi
@@ -47,11 +51,60 @@ fun ColumnScope.MainContent(
     val backupCount = viewModel.backups.backups.size
     val idle = !viewModel.isRefreshing
 
+    // Flashing from home always targets the slot you are running. Slot-specific choices
+    // (images for the other slot, custom partitions) are on the flash page and in the slot cards.
+    val activeSuffix = viewModel.slotSuffix
+    val activeSlot = if (viewModel.isAb && activeSuffix == "_b") viewModel.slotB!! else viewModel.slotA
+
+    // Picks a kernel zip, then opens the flash page where the confirmation dialog appears.
+    val pickKernelZip = rememberFilePicker("zip") { uri ->
+        activeSlot.flashActionType = "flashAk3"
+        activeSlot.flashActionURI = uri
+        activeSlot.showConfirmDialog()
+        navController.navigate("slot$activeSuffix/flash")
+    }
+
     JournalBanner(navController)
     HeroCard()
     Spacer(Modifier.height(12.dp))
 
-    // Stat tiles. The slot tile only makes sense on A/B devices.
+    // 1. Flash
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        BentoTile(
+            title = stringResource(R.string.home_flash_kernel),
+            subtitle = stringResource(R.string.home_flash_kernel_sub),
+            icon = painterResource(R.drawable.ic_stat_flash),
+            modifier = Modifier.weight(1f),
+            enabled = idle,
+            primary = true,
+            onClick = pickKernelZip
+        )
+        BentoTile(
+            title = stringResource(R.string.home_flash_image),
+            subtitle = stringResource(R.string.home_flash_image_sub),
+            icon = painterResource(R.drawable.ic_file),
+            modifier = Modifier.weight(1f),
+            enabled = idle,
+            primary = true,
+            onClick = { navController.navigate("slot$activeSuffix/flash/image") }
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    PremiumButton(
+        text = stringResource(R.string.home_flash_more),
+        modifier = Modifier.fillMaxWidth(),
+        primary = false,
+        compact = true,
+        onClick = { if (idle) navController.navigate("slot$activeSuffix/flash") }
+    )
+    Spacer(Modifier.height(16.dp))
+
+    // 2. Stats. The slot tile only makes sense on A/B devices.
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -79,7 +132,43 @@ fun ColumnScope.MainContent(
     }
     Spacer(Modifier.height(16.dp))
 
-    // Slots: "View" opens the flash screen for that slot.
+    // 3. Shortcuts
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        BentoTile(
+            title = stringResource(R.string.backups),
+            subtitle = stringResource(R.string.bento_backups_sub, backupCount),
+            icon = rememberVectorPainter(Icons.AutoMirrored.Filled.List),
+            modifier = Modifier.weight(1f),
+            enabled = idle,
+            onClick = { navController.navigate("backups") }
+        )
+        BentoTile(
+            title = stringResource(R.string.updates),
+            subtitle = stringResource(R.string.bento_updates_sub),
+            icon = rememberVectorPainter(Icons.Filled.Refresh),
+            modifier = Modifier.weight(1f),
+            enabled = idle,
+            onClick = { navController.navigate("updates") }
+        )
+    }
+    Spacer(Modifier.height(12.dp))
+    BentoTile(
+        title = stringResource(R.string.reboot),
+        subtitle = stringResource(R.string.bento_reboot_sub),
+        icon = rememberVectorPainter(Icons.AutoMirrored.Filled.ExitToApp),
+        modifier = Modifier.fillMaxWidth(),
+        enabled = idle,
+        wide = true,
+        onClick = { navController.navigate("reboot") }
+    )
+    Spacer(Modifier.height(16.dp))
+
+    // 4. Slot details ("View" opens that slot's flash page)
     SlotCard(
         title = stringResource(if (viewModel.isAb) R.string.slot_a else R.string.partition_info),
         viewModel = viewModel.slotA,
@@ -95,43 +184,7 @@ fun ColumnScope.MainContent(
     }
     Spacer(Modifier.height(16.dp))
 
-    // Action tiles
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        BentoTile(
-            title = stringResource(R.string.backups),
-            subtitle = stringResource(R.string.bento_backups_sub, backupCount),
-            icon = Icons.AutoMirrored.Filled.List,
-            modifier = Modifier.weight(1f),
-            enabled = idle,
-            onClick = { navController.navigate("backups") }
-        )
-        BentoTile(
-            title = stringResource(R.string.updates),
-            subtitle = stringResource(R.string.bento_updates_sub),
-            icon = Icons.Filled.Refresh,
-            modifier = Modifier.weight(1f),
-            enabled = idle,
-            onClick = { navController.navigate("updates") }
-        )
-    }
-    Spacer(Modifier.height(12.dp))
-    BentoTile(
-        title = stringResource(R.string.reboot),
-        subtitle = stringResource(R.string.bento_reboot_sub),
-        icon = Icons.AutoMirrored.Filled.ExitToApp,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = idle,
-        wide = true,
-        onClick = { navController.navigate("reboot") }
-    )
-    Spacer(Modifier.height(16.dp))
-
-    // Device details
+    // 5. Device details
     DataCard(title = stringResource(R.string.device)) {
         val cardWidth = remember { mutableIntStateOf(0) }
         DataRow(stringResource(R.string.model), "${Build.MODEL} (${Build.DEVICE})", mutableMaxWidth = cardWidth)
@@ -148,7 +201,7 @@ fun ColumnScope.MainContent(
     }
     Spacer(Modifier.height(16.dp))
 
-    // Log buttons
+    // 6. Log buttons
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp)

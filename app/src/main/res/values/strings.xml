@@ -177,4 +177,22 @@
     <!-- Update download -->
     <string name="download_progress">Downloading… %1$d%%</string>
     <string name="download_progress_unknown">Downloading…</string>
+    <!-- Beginner-friendly flashing -->
+    <string name="home_flash_kernel">Flash Kernel</string>
+    <string name="home_flash_kernel_sub">Pick a .zip file (AnyKernel3)</string>
+    <string name="home_flash_image">Flash Image</string>
+    <string name="home_flash_image_sub">boot, recovery and more (.img)</string>
+    <string name="home_flash_more">More flash options</string>
+    <string name="flash_intro_backup">Choose what you want to flash. Your current boot images are saved first, so you can go back from Backups.</string>
+    <string name="flash_intro_no_backup">Choose what you want to flash. Tip: turn on Backup before flashing in Settings, so you can go back if something goes wrong.</string>
+    <string name="flash_opt_kernel">Kernel zip</string>
+    <string name="flash_opt_kernel_sub">An AnyKernel3 .zip from your kernel developer. This is the usual way to install a kernel.</string>
+    <string name="flash_opt_boot">Boot image</string>
+    <string name="flash_opt_boot_sub">A boot.img file for the boot partition</string>
+    <string name="flash_opt_recovery">Recovery image</string>
+    <string name="flash_opt_recovery_sub">A recovery.img file for a custom recovery</string>
+    <string name="flash_opt_other">Other partition image</string>
+    <string name="flash_opt_other_sub">init_boot, vendor_boot, dtbo, vbmeta and more</string>
+    <string name="flash_advanced">Advanced options</string>
+    <string name="flash_image_intro">Pick the partition that matches your .img file. Not sure? boot is the usual one. A wrong image can stop the phone from booting.</string>
 </resources>

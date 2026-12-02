@@ -60,6 +60,7 @@ import androidx.navigation.compose.rememberNavController
 import com.github.capntrips.kernelflasher.common.KernelUtil
 import com.github.capntrips.kernelflasher.ui.components.DialogButton
 import com.github.capntrips.kernelflasher.common.FlashJournal
+import com.github.capntrips.kernelflasher.ui.components.PickerState
 import com.github.capntrips.kernelflasher.ui.screens.RefreshableScreen
 import com.github.capntrips.kernelflasher.ui.screens.settings.SettingsContent
 import com.github.capntrips.kernelflasher.ui.screens.backups.BackupsContent
@@ -103,7 +104,11 @@ class MainActivity : ComponentActivity() {
     private var rootServiceConnected: Boolean = false
     private var viewModel: MainViewModel? = null
     private lateinit var mainListener: MainListener
-    var isAwaitingResult = false
+    var isAwaitingResult: Boolean
+        get() = PickerState.awaiting
+        set(value) {
+            PickerState.awaiting = value
+        }
 
     inner class AidlConnection : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, service: IBinder) {

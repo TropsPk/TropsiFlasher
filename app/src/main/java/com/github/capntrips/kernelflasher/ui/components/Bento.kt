@@ -29,7 +29,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,10 +103,11 @@ fun StatTile(
 fun BentoTile(
     title: String,
     subtitle: String,
-    icon: ImageVector,
+    icon: Painter,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     wide: Boolean = false,
+    primary: Boolean = false,
     onClick: () -> Unit
 ) {
     val p = palette
@@ -122,8 +123,8 @@ fun BentoTile(
             .alpha(if (enabled) 1f else 0.5f)
             .pressScale(source),
         shape = TropsiCardShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = RimBorder,
+        color = if (primary) p.deep.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceContainer,
+        border = if (primary) BorderStroke(1.5.dp, p.bright.copy(alpha = 0.85f)) else RimBorder,
         interactionSource = source
     ) {
         val iconBox: @Composable () -> Unit = {
