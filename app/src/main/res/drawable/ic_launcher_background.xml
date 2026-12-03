@@ -27,17 +27,4 @@
             </gradient>
         </aapt:attr>
     </path>
-    <path
-        android:pathData="M19.8,54A34.2,34.2 0 1 1 88.2,54A34.2,34.2 0 1 1 19.8,54Z"
-        android:strokeWidth="0.7"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round">
-        <aapt:attr name="android:strokeColor">
-            <gradient android:type="linear" android:startX="20" android:startY="88" android:endX="88" android:endY="20">
-                <item android:offset="0" android:color="#BF2AB8FF" />
-                <item android:offset="0.5" android:color="#595A5A78" />
-                <item android:offset="1" android:color="#CCFF3A46" />
-            </gradient>
-        </aapt:attr>
-    </path>
 </vector>
